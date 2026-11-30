@@ -19,7 +19,7 @@ This is the port of the [PC8801 MKII SR](http://fpga8801.seesaa.net/category/212
 
 ## Installation
 Copy the PC88_\*.rbf file to the root of the SD card. Create a **PC8801** folder on the root/games of the card, and place PC8801 floppies (\*.D88) inside this folder. 
-- boot.rom = PC8801 MKII SR BIOS file.  Required to start the core.
+- boot.rom = PC8801 MKII SR BIOS file.  Required to start the core, unless a BIOS ROM is chosen in the OSD (see BIOS ROM below).
 
 ## How to build the boot.rom
 
@@ -41,9 +41,25 @@ The resulting boot.rom is 393216 bytes, CRC32 7E4F92C3 (MD5 9f3ec09d19a0768f01fd
 
 There are several revisions of the N88 4th-0 ROM. Use the one listed above (710A63EC): with 61984BAB, some software does not run correctly (#35, #72).
 
+## BIOS ROM (optional)
+
+A file with the same layout as boot.rom can be chosen in the OSD under Hardware > BIOS ROM, for example to switch between the ROMs of several models. It is used instead of boot.rom, which is then not needed. The OSD remembers the file and the core loads it at every start; a file chosen while the core runs is used from the next time the core is loaded. Press Backspace in the file list to clear the choice; boot.rom is used again from the next time the core is loaded. The OSD does not list files named boot.rom or boot0.rom to boot9.rom, so give the file another name ending in .rom. If the remembered file is moved or renamed, the core does not start: choose the file again in the OSD, or, when the OSD is not shown (VGA without the scaler, or Direct Video), delete config/PC8801.f0, put boot.rom in place and load the core again.
+
 ## Dictionary ROM (optional)
 
 The dictionary ROM of the PC-8801MA (ports F0h and F1h) can be chosen in the OSD under Hardware > Dictionary ROM (for example JISYO.ROM). The file must be exactly 512KB; other sizes are ignored. The OSD remembers the file and the core loads it at every start; a file chosen while the core runs is used from the next time the core is loaded. F1h = 00h shows the 16KB bank set in F0h at C000h-FFFFh for reads, as on a MA (F0h values with any of bits 5-7 set select bank 0). Without the file, F0h and F1h do nothing, as on models without the dictionary.
+
+To dump the dictionary ROM of your own PC-8801MA, MA2 or MC, start N88-BASIC V2 with Disk BASIC, put a blank formatted 2D disk in drive 2, run this program and enter 1. Then do the same with a second blank disk and enter 2. Each run writes a 256KB file, JISYO1 or JISYO2, and takes about 10 minutes. Copy both files to a PC and join them with `copy /b JISYO1+JISYO2 JISYO.ROM`.
+
+```
+10 CLEAR 300,&HAFFF:INPUT "DISK (1 OR 2)";N:OPEN "2:JISYO"+MID$(STR$(N),2) AS #1:FIELD #1,128 AS D$,128 AS E$
+20 A=VARPTR(D$):A=PEEK(A+1)+256*PEEK(A+2):H=INT(A/256)
+30 FOR I=0 TO 24:READ D:POKE &HB000+I,D:NEXT:POKE &HB00C,A-H*256:POKE &HB00D,H:DEF USR0=&HB000
+40 FOR R=0 TO 1023:B=(N-1)*16+R\64:POKE &HB001,B:POKE &HB00A,192+(R MOD 64):X=USR0(0):PUT #1,R+1:NEXT:CLOSE
+50 DATA 62,0,243,211,240,175,211,241,33,0,192,17,0,0,1,0,1,237,176,62,1,211,241,251,201
+```
+
+The dumps from my machines are CRC32 A6108F4D (MA), 856459AF (MA2) and BD6EB062 (MC).
 
 ## Special key assignments are as follows:
 
